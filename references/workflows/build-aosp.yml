@@ -1,0 +1,64 @@
+name: Build full Android 10 AOSP (self-hosted runner required)
+
+# GitHub-hosted runners (4 vCPU / 16 GB RAM / 14 GB SSD) cannot build AOSP 10.
+# Register a Linux x86_64 self-hosted runner with >= 32 GB RAM and >= 250 GB SSD,
+# labels: self-hosted, linux, x64, aosp-build
+# Also configure SSH key auth for github.com on the runner (manifest uses HTTPS).
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Build variant
+        default: userdebug
+        required: true
+        type: choice
+        options: [userdebug, user]
+      jobs:
+        description: Parallel make jobs
+        default: '8'
+        required: true
+        type: string
+
+jobs:
+  aosp:
+    runs-on: [self-hosted, linux, x64, aosp-build]
+    timeout-minutes: 360
+    env:
+      AOSP_DIR: ${{ github.workspace }}/aosp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare repo tool
+        run: |
+          mkdir -p ~/bin
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o ~/bin/repo
+          chmod +x ~/bin/repo
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Init and sync Android 10 source
+        run: |
+          mkdir -p "$AOSP_DIR"
+          cd "$AOSP_DIR"
+          repo init -u https://github.com/TinkerBoard-Android/rockchip-android-manifest \
+                    -b android10-rk3399 -m tinker_board_2-android10-1.0.0.xml \
+                    --depth=1
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/local_manifests/firefly-rk3399-android10.xml" .repo/local_manifests/
+          repo sync -c --no-tags --no-clone-bundle -j4
+
+      - name: Build U-Boot, kernel, Android 10 and update.img
+        run: |
+          cd "$AOSP_DIR"
+          source build/envsetup.sh
+          lunch firefly_rk3399_box-${{ inputs.variant }}
+          ./build.sh -UACKup -J${{ inputs.jobs }}
+
+      - name: Upload firmware images
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefly-rk3399-android10-firmware
+          path: |
+            ${{ env.AOSP_DIR }}/rockdev/Image-firefly_rk3399_box/*.img
+            ${{ env.AOSP_DIR }}/IMAGE/*/*.img
+          if-no-files-found: warn

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Repo local manifest for Firefly-RK3399 BOX (rk3399_firefly_box, 4GB/16GB)
+  Base: TinkerBoard-Android Android 10 (RK3399), tag tinker_board_2-android10-1.0.0
+
+  Usage:
+    repo init -u https://github.com/TinkerBoard-Android/rockchip-android-manifest \
+              -b android10-rk3399 -m tinker_board_2-android10-1.0.0.xml
+    mkdir -p .repo/local_manifests
+    cp local_manifests/firefly-rk3399-android10.xml .repo/local_manifests/
+    repo sync -c -j$(nproc)
+-->
+<manifest>
+  <remove-project name="TinkerBoard-Android/rockchip-android-device-asus-tinker_board_2" />
+  <project path="device/asus/tinker_board_2"
+           name="nsby494/firefly-rk3399-android10"
+           revision="refs/heads/main" />
+</manifest>

@@ -1,0 +1,60 @@
+name: Build Firefly-RK3399 BOX DTB (Android 10)
+
+# Compiles only the device tree blob for the original Firefly-RK3399 BOX.
+# Kernel 4.19.111 matches Firefly official Android 10 boot.img exactly, so
+# only rk-kernel.dtb needs replacing inside the official boot.img
+# (see firefly-sdk/REPACK_ROUTE.md). Fits on the free GitHub Actions runner.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'firefly-sdk/patches/**'
+      - 'references/rk3399-firefly-android.dts'
+      - '.github/workflows/build-dtb.yml'
+
+jobs:
+  dtb:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc flex bison libssl-dev \
+            device-tree-compiler gcc-aarch64-linux-gnu
+
+      - name: Fetch RK3399 Android 10 kernel (4.19.111)
+        run: |
+          git clone --depth 1 -b android10-rk3399 \
+            https://github.com/TinkerBoard-Android/rockchip-android-kernel.git \
+            "$RUNNER_TEMP/sdk/kernel"
+          head -5 "$RUNNER_TEMP/sdk/kernel/Makefile"
+
+      - name: Apply Firefly-RK3399 BOX DTS fixes (AP6356S Wi-Fi)
+        run: |
+          chmod +x firefly-sdk/patches/apply-dts-fixes.sh
+          ./firefly-sdk/patches/apply-dts-fixes.sh "$RUNNER_TEMP/sdk" rk3399-firefly-android
+          grep -n 'wifi_chip_type' \
+            "$RUNNER_TEMP/sdk/kernel/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dts"
+
+      - name: Configure and build DTB
+        run: |
+          cd "$RUNNER_TEMP/sdk/kernel"
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            firefly_defconfig android-10.config rk3399.config
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb -j$(nproc)
+          ls -lh arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
+          dtc -I dtb -O dts -o "$RUNNER_TEMP/verify.dts" \
+            arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
+          grep -E 'model =|compatible =|wifi_chip_type|rt5640@1c' "$RUNNER_TEMP/verify.dts" | head -15
+
+      - name: Upload DTB
+        uses: actions/upload-artifact@v4
+        with:
+          name: rk3399-firefly-android-dtb
+          path: ${{ runner.temp }}/sdk/kernel/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
+          if-no-files-found: error

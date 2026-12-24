@@ -1,0 +1,52 @@
+name: Build Android 10 kernel + Firefly DTS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Install arm64 cross toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu libssl-dev bc bison flex \
+            device-tree-compiler xz-utils libncurses-dev
+
+      - name: Clone upstream Android 10 kernel (RK3399)
+        run: |
+          git clone --depth 1 -b android10-rk3399 \
+            https://github.com/TinkerBoard-Android/rockchip-android-kernel.git kernel
+
+      - name: Apply Firefly BOX defconfig fragments and build
+        working-directory: kernel
+        run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make rockchip_defconfig
+          # Optional extra fragments, if present in this kernel tree:
+          for f in android-10.config rk3399.config; do
+            if [ -f "arch/arm64/configs/$f" ]; then
+              echo "Applying $f"
+              cat "arch/arm64/configs/$f" >> .config
+            fi
+          done
+          make olddefconfig
+          make -j$(nproc) Image
+          make -j$(nproc) rk3399-firefly-android.img
+          ls -lh arch/arm64/boot/Image \
+                 arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb \
+                 resource.img kernel.img 2>/dev/null || true
+
+      - name: Upload kernel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefly-rk3399-a10-kernel
+          path: |
+            kernel/arch/arm64/boot/Image
+            kernel/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
+            kernel/resource.img
+            kernel/kernel.img
+          if-no-files-found: warn

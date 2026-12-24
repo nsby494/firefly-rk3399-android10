@@ -1,0 +1,68 @@
+name: Build Firefly official Android 10 SDK for rk3399_firefly_box
+
+# Requires a self-hosted Linux x86_64 runner with >= 32 GB RAM and >= 250 GB SSD,
+# labels: self-hosted, linux, x64, aosp-build
+# Configure repository variable FIREFLY_SDK_URL (direct link to the 5 split volumes)
+# or place Firefly-RK3399_Android10.0_git_20211222.7z.00{1..5} in $RUNNER_TEMP/sdk/
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: Parallel build jobs
+        default: '8'
+        required: true
+        type: string
+
+jobs:
+  firefly-sdk:
+    runs-on: [self-hosted, linux, x64, aosp-build]
+    timeout-minutes: 360
+    env:
+      SDK_NAME: Firefly-RK3399_Android10.0_git_20211222.7z
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify SDK volumes (if pre-staged on runner)
+        run: |
+          set -euo pipefail
+          echo "fb41fcdc48b1cf90ecac4a5bb8fafc7a  ${SDK_NAME}.001" > /tmp/sdk.md5
+          echo "82d665fb54fb41245d9317312e7b7578  ${SDK_NAME}.002" >> /tmp/sdk.md5
+          echo "0dd40827976200a6fb61623c9e87fe7c  ${SDK_NAME}.003" >> /tmp/sdk.md5
+          echo "32324c3afe615394ee4cdf842c53ea8d  ${SDK_NAME}.004" >> /tmp/sdk.md5
+          echo "9b1656ae07b4fe9ddf7d9ef2dfa2f95a  ${SDK_NAME}.005" >> /tmp/sdk.md5
+          if [ -f "${RUNNER_TEMP}/sdk/${SDK_NAME}.001" ]; then
+            (cd "${RUNNER_TEMP}/sdk" && md5sum -c /tmp/sdk.md5)
+          else
+            echo "SDK volumes not pre-staged; set FIREFLY_SDK_URL or download manually."
+            exit 1
+          fi
+
+      - name: Extract Firefly official SDK
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/proj"
+          7z x "${RUNNER_TEMP}/sdk/${SDK_NAME}.001" -o"${RUNNER_TEMP}/proj/rk3399_Android10.0"
+          cd "${RUNNER_TEMP}/proj/rk3399_Android10.0"
+          git reset --hard
+
+      - name: Update SDK bundle
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/proj/rk3399_Android10.0"
+          [ -d .bundle ] || git clone https://gitlab.com/TeeFirefly/rk3399-android10.0-bundle.git .bundle
+          .bundle/update
+          git rebase FETCH_HEAD
+
+      - name: Adapt and build rk3399_firefly_box
+        run: |
+          JOBS=${{ inputs.jobs }} "$GITHUB_WORKSPACE/firefly-sdk/build-firefly-box.sh" \
+            "${RUNNER_TEMP}/proj/rk3399_Android10.0"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefly-rk3399-android10-box
+          path: |
+            ${{ runner.temp }}/proj/rk3399_Android10.0/rockdev/Image-rk3399_firefly_box/*.img
+          if-no-files-found: warn

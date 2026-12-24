@@ -1,0 +1,65 @@
+Firefly official Android 10.0 SDK (primary baseline)
+====================================================
+
+SDK package: Firefly-RK3399_Android10.0_git_20211222.7z (5 split volumes)
+Download page (Google Drive / Baidu Netdisk):
+  https://community.t-firefly.com/en/doc/download/145#other_339
+  Baidu Netdisk extraction code: 1234
+  Also listed on AIO-3399J download page:
+  https://community.t-firefly.com/doc/download/31
+
+MD5 of split volumes (verify before extracting):
+  001  fb41fcdc48b1cf90ecac4a5bb8fafc7a
+  002  82d665fb54fb41245d9317312e7b7578
+  003  0dd40827976200a6fb61623c9e87fe7c
+  004  32324c3afe615394ee4cdf842c53ea8d
+  005  9b1656ae07b4fe9ddf7d9ef2dfa2f95a
+
+Remote bundle (public GitLab):
+  https://gitlab.com/TeeFirefly/rk3399-android10.0-bundle
+  (0.bundle .. 9.bundle + update script, ~1.4GB)
+
+SDK version:
+  Rockchip: android-10.0-mid-rkr14
+  AOSP:     android-10.0.0_r45
+  Kernel:   Linux 4.19, defconfig = firefly_defconfig android-10.config rk3399.config
+  U-Boot:   ./make.sh rk3399
+
+Extract and update:
+  7z x ./Firefly-RK3399_Android10.0_git_20211222.7z.001 -ork3399_Android10.0
+  cd rk3399_Android10.0
+  git reset --hard
+  git clone https://gitlab.com/TeeFirefly/rk3399-android10.0-bundle.git .bundle
+  .bundle/update
+  git rebase FETCH_HEAD
+
+Important build notes from Firefly docs:
+  - Do NOT extract into shared/mounted folders or non-ASCII paths (causes build errors).
+  - Android 10 kernel.img and resource.img are packed INSIDE boot.img. After kernel
+    changes, run ./mkimage.sh from SDK root to repackage boot.img before flashing.
+  - Tools: AndroidTool v2.65+ / v2.71 (Windows), upgrade_tool v1.49 (Linux).
+  - Cross-system upgrade from 7.1 tvbox requires erase first using the tool version
+    matching the current 7.1 firmware, then flash with the Android 10 tool version.
+
+Official Android 10 board support (RK3399):
+  ROC-RK3399-PC-PLUS / Pro, AIO-3399J, AIO-3399C / C-AI
+  NOT officially included: original Firefly-RK3399 / rk3399_firefly_box
+  -> Add rk3399_firefly_box product using scripts/build-firefly-box.sh
+
+Reference-only cross-check (same AOSP 10.0.0_r45 + RK3399_ANDROID10.0_MID_V1.0 lineage):
+  https://github.com/TinkerBoard-Android/rockchip-android-manifest (android10-rk3399)
+  See references/CROSSCHECK.md for full diff; key fix: AP6356S Wi-Fi (DTS + firmware).
+
+Optional build host: Synology x86 NAS (Docker only, NOT native DSM)
+  ./firefly-sdk/synology-docker.sh check         # read-only host capability check
+  ./firefly-sdk/synology-docker.sh start /volume1/aosp
+  Gate: >=32GB RAM, >=500GB free on SSD/NVMe volume, Ubuntu 18.04 container.
+  Rockchip official image alternative: advrisc/u18.04-rk3399abv10 (needs --privileged).
+
+Build-host split (macOS 16GB / i5-8350U measured 2026-12-24):
+  macOS native: AOSP 10 NOT supported (Linux x86_64 only; APFS is case-insensitive).
+  macOS local:  static checks, DTS patching, ADB read-only inspection, backups.
+  GitHub Actions free runner: kernel + DTS build, boot.img/resource.img packaging.
+  NAS / cloud Linux (>=32GB RAM + SSD): full AOSP 10 build.
+  Its kernel tree ships rk3399-firefly-android.dts and rk3399-firefly.dts,
+  useful for comparing PMIC / Wi-Fi (AP6354) / HDMI / rkvdec nodes.

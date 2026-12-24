@@ -1,0 +1,44 @@
+name: Verify Android 10 base & Firefly DTS availability
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'local_manifests/**'
+      - '.github/workflows/verify-manifest.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check upstream Android 10 manifest and required projects
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/TinkerBoard-Android/rockchip-android-manifest/android10-rk3399"
+          curl -fsSL "$BASE/tinker_board_2-android10-1.0.0.xml" -o /tmp/base.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('/tmp/base.xml').getroot()
+          projects = root.findall('project')
+          print(f"upstream projects: {len(projects)}")
+          assert len(projects) > 500, "unexpected manifest size"
+          assert root.find('default').get('revision') == 'refs/tags/tinker_board_2-android10-1.0.0'
+          local = ET.parse('local_manifests/firefly-rk3399-android10.xml').getroot()
+          removed = {p.get('name') for p in local.findall('remove-project')}
+          added = [(p.get('path'), p.get('name')) for p in local.findall('project')]
+          print("removed:", removed)
+          print("added:", added)
+          assert len(added) == 1
+          PY
+
+      - name: Check Firefly DTS and U-Boot defconfig in upstream Android 10 trees
+        run: |
+          set -euo pipefail
+          K="https://raw.githubusercontent.com/TinkerBoard-Android/rockchip-android-kernel/android10-rk3399"
+          U="https://raw.githubusercontent.com/TinkerBoard-Android/rockchip-android-u-boot/android10-rk3399"
+          curl -fsSI "$K/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dts" | head -1
+          curl -fsSI "$U/configs/firefly-rk3399_defconfig" | head -1
+          echo "Firefly Android 10 kernel DTS + U-Boot defconfig are available upstream"

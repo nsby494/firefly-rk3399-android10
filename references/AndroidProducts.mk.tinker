@@ -1,0 +1,6 @@
+PRODUCT_MAKEFILES := \
+    $(LOCAL_DIR)/firefly_rk3399_box.mk
+
+COMMON_LUNCH_CHOICES := \
+    firefly_rk3399_box-userdebug \
+    firefly_rk3399_box-user

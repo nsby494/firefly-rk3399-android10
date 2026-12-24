@@ -1,0 +1,23 @@
+# Large local firmware / unpacked images (not for git)
+firmware-official/
+unpacked/
+references/device-out.tinker/
+*.img
+*.img.7z
+*.7z
+*.zip
+*.bin
+*.so
+*.apk
+*.bz2
+*.gz
+*.xz
+*.orig
+.DS_Store
+
+# Keep small AP6356S Wi-Fi firmware required by SDK build scripts
+!firefly-sdk/firmware-ap6356s/*.bin
+!firefly-sdk/firmware-ap6356s/*.hcd
+
+__pycache__/
+*.pyc
