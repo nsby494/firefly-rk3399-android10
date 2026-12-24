@@ -57,7 +57,7 @@ jobs:
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             "$DEFCONFIG" android-10.config rk3399.config 2>&1 | tee "$RUNNER_TEMP/build.log"
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb -j$(nproc) 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+            rockchip/rk3399-firefly-android.dtb -j$(nproc) 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           ls -lh arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
           dtc -I dtb -O dts -o "$RUNNER_TEMP/verify.dts" \
             arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
