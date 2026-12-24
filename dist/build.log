@@ -108,46 +108,40 @@ scripts/kconfig/conf  --syncconfig Kconfig
   CC      scripts/mod/empty.o
   HOSTCC  scripts/selinux/genheaders/genheaders
   HOSTCC  scripts/mod/mk_elfconfig
+  HOSTCC  scripts/dtc/flattree.o
   CC      scripts/mod/devicetable-offsets.s
   HOSTCC  scripts/selinux/mdp/mdp
-  HOSTCC  scripts/dtc/flattree.o
   MKELF   scripts/mod/elfconfig.h
   HOSTCC  scripts/mod/modpost.o
   YACC    scripts/genksyms/parse.tab.c
-  UPD     scripts/mod/devicetable-offsets.h
+  HOSTCC  scripts/bin2c
   HOSTCC  scripts/dtc/fstree.o
-  HOSTCC  scripts/dtc/data.o
   LEX     scripts/genksyms/lex.lex.c
   YACC    scripts/genksyms/parse.tab.h
+  HOSTCC  scripts/dtc/data.o
+  UPD     scripts/mod/devicetable-offsets.h
+  HOSTCC  scripts/kallsyms
   HOSTCC  scripts/dtc/livetree.o
-  HOSTCC  scripts/bin2c
   HOSTCC  scripts/genksyms/parse.tab.o
   HOSTCC  scripts/genksyms/lex.lex.o
   HOSTCC  scripts/dtc/treesource.o
   HOSTCC  scripts/mod/sumversion.o
+  HOSTCC  scripts/resource_tool
   HOSTCC  scripts/dtc/srcpos.o
-  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/mod/file2alias.o
   HOSTCC  scripts/dtc/checks.o
   HOSTLD  scripts/genksyms/genksyms
   HOSTCC  scripts/dtc/util.o
-  HOSTCC  scripts/mod/file2alias.o
-  HOSTCC  scripts/resource_tool
   HOSTCC  scripts/mkkrnlimg
-  HOSTCC  scripts/sortextable
   LEX     scripts/dtc/dtc-lexer.lex.c
+  HOSTCC  scripts/sortextable
   YACC    scripts/dtc/dtc-parser.tab.h
+  HOSTLD  scripts/mod/modpost
   YACC    scripts/dtc/dtc-parser.tab.c
   HOSTCC  scripts/asn1_compiler
-  HOSTCC  scripts/dtc/dtc-lexer.lex.o
-  HOSTLD  scripts/mod/modpost
-  HOSTCC  scripts/dtc/dtc-parser.tab.o
   HOSTCC  scripts/extract-cert
-  HOSTLD  scripts/dtc/dtc
-/usr/bin/ld: scripts/dtc/dtc-parser.tab.o:(.bss+0x10): multiple definition of `yylloc'; scripts/dtc/dtc-lexer.lex.o:(.bss+0x0): first defined here
-collect2: error: ld returned 1 exit status
-make[2]: *** [scripts/Makefile.host:99: scripts/dtc/dtc] Error 1
-make[1]: *** [scripts/Makefile.build:637: scripts/dtc] Error 2
-make[1]: *** Waiting for unfinished jobs....
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
 scripts/extract-cert.c: In function ‘display_openssl_errors’:
 scripts/extract-cert.c:46:9: warning: ‘ERR_get_error_line’ is deprecated: Since OpenSSL 3.0 [-Wdeprecated-declarations]
    46 |         while ((e = ERR_get_error_line(&file, &line))) {
@@ -200,4 +194,6 @@ In file included from scripts/extract-cert.c:24:
 /usr/include/openssl/engine.h:450:27: note: declared here
   450 | OSSL_DEPRECATEDIN_3_0 int ENGINE_ctrl_cmd(ENGINE *e, const char *cmd_name,
       |                           ^~~~~~~~~~~~~~~
-make: *** [Makefile:1187: scripts] Error 2
+  HOSTLD  scripts/dtc/dtc
+make[1]: *** No rule to make target 'arch/arm64/boot/dts/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb'.  Stop.
+make: *** [arch/arm64/Makefile:145: arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb] Error 2
