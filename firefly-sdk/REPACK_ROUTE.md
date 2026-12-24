@@ -55,17 +55,28 @@
 
 DTB 编译：`.github/workflows/build-dtb.yml` 在 GitHub 免费 runner 上用同版本内核 4.19.111（TinkerBoard `android10-rk3399` 分支，实测官方 boot.img 内核同为 `4.19.111`）编译 `rk3399-firefly-android.dtb`，无需重编内核。
 
-## 4. 执行顺序（下一步）
+## 4. 执行结果（已完成，2026-12-24）
 
-1. 编译/生成适配 `rk3399_firefly_box` 的 `rk-kernel.dtb`（基于 `references/rk3399-firefly-android.dts` + `apply-dts-fixes.sh` 的 AP6356S 补丁；可由 GitHub Actions 内核编译或群晖完成）
-2. `repack-boot.py replace-dtb unpacked/android/Image/boot.img <new.dtb> unpacked/android/Image/boot.img`
-3. `cp unpacked/android/Image/parameter.txt unpacked/android/parameter.txt`，用 `rk_afptool.py pack unpacked/android unpacked/rkfw/rom.img` 重打包
-4. `rk_update_image.py pack unpacked/rkfw <out>/update.img`
-5. 校验：`rk_update_image.py unpack` → `rk_afptool.py unpack`  CRC OK、分区列表完整、DTB 兼容串为 `rockchip,rk3399-firefly`
+GitHub 仓库：`https://github.com/nsby494/firefly-rk3399-android10`（SSH 推送，Actions 全绿）
+
+`build-dtb.yml` 在 ubuntu-22.04 runner 上编译 `rk3399-firefly-android.dtb`，并将产物回传到仓库 `dist/rk-kernel.dtb`（98,420 B，SHA1 `dcad065602673efb4ce478d56de974eb78f34cb0`）。期间修复了三个上游/环境问题：
+
+1. TinkerBoard 内核分支无 `firefly_defconfig` → 自动选择 `tinker_board_2_defconfig`（`kernel/configs/android-10.config` 与 `rk3399.config` 由 make 自动合并）。
+2. GCC 10+ 默认 `-fno-common` 导致 4.19 自带 `scripts/dtc` 链接报 `yylloc` 重复定义 → `HOSTCFLAGS=-fcommon`。
+3. `rk3399-firefly-android.dts` 未列入上游 `Makefile`，引用了未定义的 `sdio0_bus4` → 按 7.1.2 实测 DTB 在 `apply-dts-fixes.sh` 中补齐 `sdio0-bus4 (2:24..27)` / `sdio0-cmd (2:30)` / `sdio0-clk (2:31)`，并将 `wifi_chip_type` 改为 `ap6356s`。内核 make 目标为 `rockchip/rk3399-firefly-android.dtb`。
+
+最终固件：`output/update.img`（1,581,369,816 B，SHA256 `7fab3f6ac7dd2d4909bfcbde6eaf8799258a49088a1e0e5beb2abd21623fe21b`），由 `./firefly-sdk/repack-update.sh dist/rk-kernel.dtb output` 一键生成。
+
+回验结果：
+- RKFW `Check file...OK`，RKAF `UnPack OK!`，13 个分区名/偏移/大小与官方一致
+- `super.img` SHA256 `cf130be0…` 与官方完全一致（GMS 原样保留）
+- `boot.img` 内核主体（0x800..0x192f008）与官方逐字节一致，仅头部 `second_size` 变化 1 字节（0x59c00 → 0x57200）
+- 解包出的 `rk-kernel.dtb` 与 `dist/rk-kernel.dtb` `cmp` 相同：`compatible=rockchip,rk3399-firefly-android`、`wifi_chip_type=ap6356s`、`rt5640@1c=okay`、无 `es8323`
+- `rk_afptool.py` 增加可选 C 加速 CRC（约 60 倍），1.4GB 全链路重打包约 1 分钟
 
 ## 5. 刷机边界（尚未执行）
 
 - 刷机前保留 `firefly-rk3399-backup/`（2.5 GB 关键分区 + SHA256SUMS），备 TTL 串口线
 - 从 7.1.2 跨代到 Android 10 GPT 必须 AndroidTool v2.71 / upgrade_tool v1.49 先 `Erase Flash` 再升级；数据会清空
-- 若首轮 rtl8723du 与 AP6356S 差异导致 Wi-Fi 不工作，可先用离线/有线验证 HDMI、4K 输出、红外与 1080p UI，再迭代 DTB
+- 若首轮 Wi-Fi 不工作，可先用离线/有线验证 HDMI、4K 输出、红外与 1080p UI，再迭代 DTB
 - 10.0.0.17 目前仍为原厂 7.1.2，未做任何写操作
