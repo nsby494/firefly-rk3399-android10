@@ -42,15 +42,30 @@ jobs:
 
       - name: Configure and build DTB
         run: |
+          set -o pipefail
           cd "$RUNNER_TEMP/sdk/kernel"
+          if [ -f arch/arm64/configs/firefly_defconfig ]; then
+            DEFCONFIG=firefly_defconfig
+          else
+            DEFCONFIG=tinker_board_2_defconfig
+          fi
+          echo "Using defconfig: $DEFCONFIG"
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            firefly_defconfig android-10.config rk3399.config
+            "$DEFCONFIG" android-10.config rk3399.config 2>&1 | tee "$RUNNER_TEMP/build.log"
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb -j$(nproc)
+            arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb -j$(nproc) 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           ls -lh arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
           dtc -I dtb -O dts -o "$RUNNER_TEMP/verify.dts" \
             arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
           grep -E 'model =|compatible =|wifi_chip_type|rt5640@1c' "$RUNNER_TEMP/verify.dts" | head -15
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-dtb-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
 
       - name: Upload DTB
         uses: actions/upload-artifact@v4
