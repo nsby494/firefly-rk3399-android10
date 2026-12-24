@@ -109,19 +109,19 @@ scripts/kconfig/conf  --syncconfig Kconfig
   HOSTCC  scripts/selinux/genheaders/genheaders
   HOSTCC  scripts/mod/mk_elfconfig
   HOSTCC  scripts/dtc/flattree.o
-  CC      scripts/mod/devicetable-offsets.s
   HOSTCC  scripts/selinux/mdp/mdp
+  CC      scripts/mod/devicetable-offsets.s
+  YACC    scripts/genksyms/parse.tab.c
   MKELF   scripts/mod/elfconfig.h
   HOSTCC  scripts/mod/modpost.o
-  YACC    scripts/genksyms/parse.tab.c
-  LEX     scripts/genksyms/lex.lex.c
   UPD     scripts/mod/devicetable-offsets.h
-  HOSTCC  scripts/bin2c
-  YACC    scripts/genksyms/parse.tab.h
-  HOSTCC  scripts/mod/sumversion.o
   HOSTCC  scripts/dtc/fstree.o
+  LEX     scripts/genksyms/lex.lex.c
+  YACC    scripts/genksyms/parse.tab.h
+  HOSTCC  scripts/bin2c
   HOSTCC  scripts/dtc/data.o
   HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/mod/sumversion.o
   HOSTCC  scripts/dtc/livetree.o
   HOSTCC  scripts/genksyms/lex.lex.o
   HOSTCC  scripts/dtc/treesource.o
@@ -130,18 +130,19 @@ scripts/kconfig/conf  --syncconfig Kconfig
   HOSTCC  scripts/dtc/srcpos.o
   HOSTCC  scripts/dtc/checks.o
   HOSTLD  scripts/genksyms/genksyms
-  HOSTCC  scripts/resource_tool
-  HOSTCC  scripts/mkkrnlimg
-  HOSTCC  scripts/sortextable
-  HOSTLD  scripts/mod/modpost
   HOSTCC  scripts/dtc/util.o
   LEX     scripts/dtc/dtc-lexer.lex.c
+  HOSTCC  scripts/resource_tool
+  HOSTLD  scripts/mod/modpost
   YACC    scripts/dtc/dtc-parser.tab.h
-  HOSTCC  scripts/asn1_compiler
-  HOSTCC  scripts/extract-cert
+  HOSTCC  scripts/mkkrnlimg
+  HOSTCC  scripts/sortextable
   YACC    scripts/dtc/dtc-parser.tab.c
   HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/asn1_compiler
   HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTCC  scripts/extract-cert
+  HOSTLD  scripts/dtc/dtc
 scripts/extract-cert.c: In function ‘display_openssl_errors’:
 scripts/extract-cert.c:46:9: warning: ‘ERR_get_error_line’ is deprecated: Since OpenSSL 3.0 [-Wdeprecated-declarations]
    46 |         while ((e = ERR_get_error_line(&file, &line))) {
@@ -194,5 +195,4 @@ In file included from scripts/extract-cert.c:24:
 /usr/include/openssl/engine.h:450:27: note: declared here
   450 | OSSL_DEPRECATEDIN_3_0 int ENGINE_ctrl_cmd(ENGINE *e, const char *cmd_name,
       |                           ^~~~~~~~~~~~~~~
-  HOSTLD  scripts/dtc/dtc
   DTC     arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
