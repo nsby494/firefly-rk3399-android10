@@ -27,15 +27,60 @@ def rkcrc(data, crc=0):
         crc = ((crc << 8) & 0xFFFFFFFF) ^ _RKCRC_TABLE[((crc >> 24) ^ b) & 0xFF]
     return crc & 0xFFFFFFFF
 
+def _load_fast_crc():
+    """Optional ~100x speedup for 1.4GB RKAF CRC via a tiny JIT-compiled C helper."""
+    try:
+        import ctypes, subprocess, shutil, tempfile
+        cc = shutil.which('clang') or shutil.which('gcc')
+        if not cc:
+            return None
+        so = os.path.join(tempfile.gettempdir(), 'rk_afptool_rkcrc.so')
+        if not os.path.exists(so):
+            src = r'''
+#include <stdint.h>
+#include <stddef.h>
+static uint32_t tbl[256];
+static int ready = 0;
+uint32_t rkcrc_buf(const uint8_t *data, size_t len, uint32_t crc) {
+    if (!ready) {
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t c = i << 24;
+            for (int j = 0; j < 8; j++)
+                c = (c & 0x80000000) ? ((c << 1) ^ 0x04C10DB7U) : (c << 1);
+            tbl[i] = c;
+        }
+        ready = 1;
+    }
+    for (size_t i = 0; i < len; i++)
+        crc = (crc << 8) ^ tbl[((crc >> 24) ^ data[i]) & 0xFF];
+    return crc;
+}
+'''
+            subprocess.run([cc, '-O3', '-shared', '-fPIC', '-x', 'c', '-o', so, '-'],
+                           input=src.encode(), check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        lib = ctypes.CDLL(so)
+        fn = lib.rkcrc_buf
+        fn.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint32]
+        fn.restype = ctypes.c_uint32
+        return fn
+    except Exception:
+        return None
+
+_FAST_CRC = _load_fast_crc()
+
 def filestream_crc(fp, length):
     crc = 0
     remaining = length
     while remaining > 0:
-        chunk_size = min(remaining, 65536)
+        chunk_size = min(remaining, 1024 * 1024)
         chunk = fp.read(chunk_size)
         if not chunk:
             break
-        crc = rkcrc(chunk, crc)
+        if _FAST_CRC is not None:
+            crc = _FAST_CRC(chunk, len(chunk), crc)
+        else:
+            crc = rkcrc(chunk, crc)
         remaining -= len(chunk)
     return crc
 
