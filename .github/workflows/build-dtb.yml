@@ -61,7 +61,7 @@ jobs:
           ls -lh arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
           dtc -I dtb -O dts -o "$RUNNER_TEMP/verify.dts" \
             arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
-          grep -E 'model =|compatible =|wifi_chip_type|rt5640@1c' "$RUNNER_TEMP/verify.dts" | head -15
+          grep -E 'model =|compatible =|wifi_chip_type|rt5640@1c' "$RUNNER_TEMP/verify.dts" | sed -n '1,15p'
 
       - name: Upload build log
         if: always()
