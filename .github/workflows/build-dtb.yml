@@ -52,6 +52,8 @@ jobs:
             DEFCONFIG=tinker_board_2_defconfig
           fi
           echo "Using defconfig: $DEFCONFIG"
+          # GCC 10+ defaults to -fno-common, which breaks 4.19's scripts/dtc (yylloc)
+          export HOSTCFLAGS=-fcommon
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             "$DEFCONFIG" android-10.config rk3399.config 2>&1 | tee "$RUNNER_TEMP/build.log"
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
