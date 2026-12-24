@@ -21,3 +21,6 @@ references/device-out.tinker/
 
 __pycache__/
 *.pyc
+
+# Generated final firmware output (multi-GB)
+output/
