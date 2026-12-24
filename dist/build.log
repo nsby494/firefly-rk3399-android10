@@ -114,32 +114,32 @@ scripts/kconfig/conf  --syncconfig Kconfig
   MKELF   scripts/mod/elfconfig.h
   HOSTCC  scripts/mod/modpost.o
   YACC    scripts/genksyms/parse.tab.c
-  HOSTCC  scripts/bin2c
-  HOSTCC  scripts/dtc/fstree.o
   LEX     scripts/genksyms/lex.lex.c
-  YACC    scripts/genksyms/parse.tab.h
-  HOSTCC  scripts/dtc/data.o
   UPD     scripts/mod/devicetable-offsets.h
-  HOSTCC  scripts/kallsyms
-  HOSTCC  scripts/dtc/livetree.o
+  HOSTCC  scripts/bin2c
+  YACC    scripts/genksyms/parse.tab.h
+  HOSTCC  scripts/mod/sumversion.o
+  HOSTCC  scripts/dtc/fstree.o
+  HOSTCC  scripts/dtc/data.o
   HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/dtc/livetree.o
   HOSTCC  scripts/genksyms/lex.lex.o
   HOSTCC  scripts/dtc/treesource.o
-  HOSTCC  scripts/mod/sumversion.o
-  HOSTCC  scripts/resource_tool
-  HOSTCC  scripts/dtc/srcpos.o
   HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/dtc/srcpos.o
   HOSTCC  scripts/dtc/checks.o
   HOSTLD  scripts/genksyms/genksyms
-  HOSTCC  scripts/dtc/util.o
+  HOSTCC  scripts/resource_tool
   HOSTCC  scripts/mkkrnlimg
-  LEX     scripts/dtc/dtc-lexer.lex.c
   HOSTCC  scripts/sortextable
-  YACC    scripts/dtc/dtc-parser.tab.h
   HOSTLD  scripts/mod/modpost
-  YACC    scripts/dtc/dtc-parser.tab.c
+  HOSTCC  scripts/dtc/util.o
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.h
   HOSTCC  scripts/asn1_compiler
   HOSTCC  scripts/extract-cert
+  YACC    scripts/dtc/dtc-parser.tab.c
   HOSTCC  scripts/dtc/dtc-lexer.lex.o
   HOSTCC  scripts/dtc/dtc-parser.tab.o
 scripts/extract-cert.c: In function ‘display_openssl_errors’:
@@ -195,5 +195,4 @@ In file included from scripts/extract-cert.c:24:
   450 | OSSL_DEPRECATEDIN_3_0 int ENGINE_ctrl_cmd(ENGINE *e, const char *cmd_name,
       |                           ^~~~~~~~~~~~~~~
   HOSTLD  scripts/dtc/dtc
-make[1]: *** No rule to make target 'arch/arm64/boot/dts/arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb'.  Stop.
-make: *** [arch/arm64/Makefile:145: arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb] Error 2
+  DTC     arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dtb
