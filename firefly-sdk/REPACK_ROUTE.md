@@ -120,3 +120,18 @@ v3 首启成功（Android 10 桌面、HDMI 1080p、ADB、root 均正常），但
 v4 固件：`output/update_v4_20261225.img`（= `output/update.img`，1,581,369,816 B，SHA256 `2c35b9342df50a34178764dfebe53bdb1b2d4c1939c8fc7026db930469419e10`），DTB 98,637 B SHA1 `1ddbeac23d9ff37668ab3ad9d33c8e26ec6c0306`（含 `__symbols__`），super SHA256 `cf130be0…` 与官方一致，misc 全 0。单刷 boot：`output/boot_v4_20261225.img`。
 
 另注：当前显示器 EDID 型号 “2491W”，仅通告到 1920x1080@60（256 B EDID 无 4K VIC），所以 `/sys/class/drm/card0-HDMI-A-1/modes` 无 3840x2160 属正常，4K 需换 4K 电视验证。
+
+## 8. v5：补回 gpio-leds（电源指示灯）+ 有线网卡排查结论
+
+### 8.1 电源/用户指示灯（已修）
+`rk3399-firefly-android.dts` 完全没有 `gpio-leds` 节点，所以前面板蓝色电源灯不亮。7.1.2 DTB 的 `leds` 节点：`firefly:blue:power` = GPIO2_D3（gpio2 27，高有效，default on），`firefly:yellow:user` = GPIO0_B5（gpio0 13，高有效，default off）。已在 `apply-dts-fixes.sh` 追加 `&pinctrl/leds { led-power(2:27) led-user(0:13) pull_none }` 与 `/ { leds { compatible="gpio-leds" ... } }`，trigger 用通用 `default-on`/`none`（该内核无 Firefly 的 ir-power-click 驱动）。v5 DTB 99,240 B SHA1 `dccfd774…`。
+
+v5 固件：`output/update_v5_20261225.img`（= `update.img`，1,581,369,816 B，SHA256 `e30e17cf3379d9edd923252491dbe94389ca921c4c25ae9b143c5e81b150afe5`），super 哈希 `cf130be0…` 不变，misc 全 0，DTB `cmp` 一致；单刷 boot：`output/boot_v5_20261225.img`。v5 同时包含 v4 的 SDIO 引脚修正。
+
+### 8.2 有线网卡（Ethernet）排查：驱动侧无异常，未检测到 link partner
+- `eth0` 存在且 UP，但 `carrier=0` / `NO-CARRIER`；`ip -s link` RX/TX 全 0。
+- MDIO 正常：`stmmac-0:00` 与 `:01` 读到 PHY ID `0x001cc915`（Realtek RTL8211x GbE），复位脚 GPIO3_15（gpio-111 `mdio-reset`）out hi 已释放，pinmux rgmii 组 16 个引脚全部归属 `fe300000.ethernet`，外部 125MHz `external-gmac-clock` 与 7.1.2 一致。
+- `/proc/config.gz`：`CONFIG_STMMAC_ETH=y`、`CONFIG_DWMAC_ROCKCHIP=y`、**`# CONFIG_REALTEK_PHY is not set`** → 只有 Generic PHY 驱动（24.4s `Generic PHY ... attached`，可用）。
+- gmac 节点与 7.1.2 DTB 仅 `rx_delay` 不同（0x11 vs 0x1b，只影响时序余量不影响 link）；官方 PC-PLUS 另有 `snps,force_thresh_dma_mode;` 未加。
+- 结论：软件侧 PHY 已识别、复位已释放、链路协商未完成 → 优先怀疑网线/对端交换机端口/PHY 硬件；若确认线和对端正常仍不亮，下一步需在 TinkerBoard 内核打开 `CONFIG_REALTEK_PHY=y` 编一版 boot.img 验证（尚未做）。
+- Wi-Fi/蓝牙：用户已更换无线模块、状态未知，暂不处理（v4 的 SDIO 修复仍保留在 v5 中）。

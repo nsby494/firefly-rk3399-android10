@@ -159,6 +159,61 @@ if MARK not in s:
 else:
     print('board adaptation block already present (idempotent)')
 
+# ---------------------------------------------------------------
+# Fix 3: front-panel LEDs. rk3399-firefly-android.dts has no gpio-leds
+# node at all, so the blue power LED (GPIO2_D3) stays dark. Restore the
+# nodes from the 7.1.2 DTB:
+#   power = <&gpio2 27 GPIO_ACTIVE_HIGH>, default on  (firefly:blue:power)
+#   user  = <&gpio0 13 GPIO_ACTIVE_HIGH>, default off (firefly:yellow:user)
+# Triggers are kept generic ("default-on"/"none") because the Firefly IR
+# trigger driver (ir-power-click) is not present in this kernel.
+# ---------------------------------------------------------------
+LED_MARK = '/* ==== Firefly RK3399 BOX adaptation: gpio-leds (power/user) ==== */'
+if LED_MARK not in s:
+    s += """
+
+%s
+&pinctrl {
+	leds {
+		led_power: led-power {
+			rockchip,pins = <2 27 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		led_user: led-user {
+			rockchip,pins = <0 13 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
+/ {
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			label = "firefly:blue:power";
+			linux,default-trigger = "default-on";
+			default-state = "on";
+			gpios = <&gpio2 27 GPIO_ACTIVE_HIGH>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&led_power>;
+		};
+
+		user {
+			label = "firefly:yellow:user";
+			linux,default-trigger = "none";
+			default-state = "off";
+			gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&led_user>;
+		};
+	};
+};
+""" % LED_MARK
+    changed = True
+    print('Appended gpio-leds block (power LED GPIO2_D3, user LED GPIO0_B5)')
+else:
+    print('gpio-leds block already present (idempotent)')
+
 if changed:
     open(p, 'w', encoding='utf-8').write(s)
 PY
