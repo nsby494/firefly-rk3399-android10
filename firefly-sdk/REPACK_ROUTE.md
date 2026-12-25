@@ -102,3 +102,21 @@ dtc -O dtb -b 0 -@ -i arch/arm64/boot/dts/rockchip -i scripts/dtc/include-prefix
 内核 `make rockchip/rk3399-firefly-android.dtb` 自带 `-@`，CI 产物（`dist/rk-kernel.dtb`）不受影响。
 
 v3 固件（带 `__symbols__`，DTB 98,637 B，SHA1 `fa91b955…`）：`output/update_v3_20261225.img`（1,581,369,816 B，SHA256 `3fa9c95c8840662b567591e7881a1e44adde6e377def5565278b7152a00fad34`）。
+
+## 7. v4：修正 SDIO0 引脚组（Wi-Fi AP6356S 不出卡的根因）
+
+v3 首启成功（Android 10 桌面、HDMI 1080p、ADB、root 均正常），但 Wi-Fi 打不开：`dhd_wlan_init_gpio: WL_REG_ON=-1` → `failed to power up DHD generic adapter` → `dhd_module_init: Exit err=-19`，`mmc0` 扫描只有 400k→100k 降速、始终无卡。
+
+排查（TTL root shell + `/sys/kernel/debug/pinctrl/*/pinmux-pins`）发现 `fe310000.dwmmc` 把 GPIO2 24/25 复用成了 `sdio0-bus4`（D0/D1），而 GPIO2 20..23 全部 `MUX UNCLAIMED`。对照 7.1.2 DTB（十六进制单元 `0x14..0x17/0x18/0x19`）与 `rk3399-box-rev1.dts`：
+
+| 组 | 正确引脚 | 旧补丁错误值 |
+|---|---|---|
+| sdio0-bus4 | GPIO2 20..23 (0x14..0x17) | 24..27 |
+| sdio0-cmd | GPIO2 24 (0x18) | 30 |
+| sdio0-clk | GPIO2 25 (0x19) | 31 |
+
+`apply-dts-fixes.sh` 已修正（含对已生成错误块的自动替换），pinconf 同步为 20mA（`pcfg_pull_up_20ma` / `pcfg_pull_none_20ma`，框体同 rk3399-box-rev1）。WL_REG_ON 仍由 `sdio-pwrseq` 的 `reset-gpios = <&gpio0 10 GPIO_ACTIVE_LOW>` 控制（rfkill 无 poweren gpio 属正常，参考板同样如此）。
+
+v4 固件：`output/update_v4_20261225.img`（= `output/update.img`，1,581,369,816 B，SHA256 `2c35b9342df50a34178764dfebe53bdb1b2d4c1939c8fc7026db930469419e10`），DTB 98,637 B SHA1 `1ddbeac23d9ff37668ab3ad9d33c8e26ec6c0306`（含 `__symbols__`），super SHA256 `cf130be0…` 与官方一致，misc 全 0。单刷 boot：`output/boot_v4_20261225.img`。
+
+另注：当前显示器 EDID 型号 “2491W”，仅通告到 1920x1080@60（256 B EDID 无 4K VIC），所以 `/sys/class/drm/card0-HDMI-A-1/modes` 无 3840x2160 属正常，4K 需换 4K 电视验证。
