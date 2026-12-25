@@ -71,8 +71,8 @@ scripts/kconfig/conf  --syncconfig Kconfig
   WRAP    arch/arm64/include/generated/uapi/asm/sockios.h
   WRAP    arch/arm64/include/generated/uapi/asm/swab.h
   WRAP    arch/arm64/include/generated/uapi/asm/termbits.h
-  WRAP    arch/arm64/include/generated/uapi/asm/termios.h
   WRAP    arch/arm64/include/generated/uapi/asm/types.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termios.h
   WRAP    arch/arm64/include/generated/asm/bugs.h
   WRAP    arch/arm64/include/generated/asm/delay.h
   WRAP    arch/arm64/include/generated/asm/div64.h
@@ -114,34 +114,34 @@ scripts/kconfig/conf  --syncconfig Kconfig
   MKELF   scripts/mod/elfconfig.h
   HOSTCC  scripts/mod/modpost.o
   YACC    scripts/genksyms/parse.tab.c
-  LEX     scripts/genksyms/lex.lex.c
   UPD     scripts/mod/devicetable-offsets.h
-  HOSTCC  scripts/mod/sumversion.o
+  LEX     scripts/genksyms/lex.lex.c
   HOSTCC  scripts/dtc/fstree.o
   YACC    scripts/genksyms/parse.tab.h
-  HOSTCC  scripts/dtc/data.o
   HOSTCC  scripts/bin2c
-  HOSTCC  scripts/dtc/livetree.o
+  HOSTCC  scripts/dtc/data.o
+  HOSTCC  scripts/mod/sumversion.o
   HOSTCC  scripts/genksyms/parse.tab.o
-  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/dtc/livetree.o
   HOSTCC  scripts/genksyms/lex.lex.o
+  HOSTCC  scripts/mod/file2alias.o
   HOSTCC  scripts/dtc/treesource.o
   HOSTCC  scripts/kallsyms
   HOSTCC  scripts/dtc/srcpos.o
   HOSTCC  scripts/dtc/checks.o
-  HOSTLD  scripts/mod/modpost
-  HOSTCC  scripts/dtc/util.o
-  LEX     scripts/dtc/dtc-lexer.lex.c
-  YACC    scripts/dtc/dtc-parser.tab.h
   HOSTLD  scripts/genksyms/genksyms
-  YACC    scripts/dtc/dtc-parser.tab.c
   HOSTCC  scripts/resource_tool
   HOSTCC  scripts/mkkrnlimg
+  HOSTLD  scripts/mod/modpost
   HOSTCC  scripts/sortextable
-  HOSTCC  scripts/dtc/dtc-lexer.lex.o
   HOSTCC  scripts/asn1_compiler
-  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTCC  scripts/dtc/util.o
   HOSTCC  scripts/extract-cert
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.h
+  YACC    scripts/dtc/dtc-parser.tab.c
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
 scripts/extract-cert.c: In function ‘display_openssl_errors’:
 scripts/extract-cert.c:46:9: warning: ‘ERR_get_error_line’ is deprecated: Since OpenSSL 3.0 [-Wdeprecated-declarations]
    46 |         while ((e = ERR_get_error_line(&file, &line))) {
