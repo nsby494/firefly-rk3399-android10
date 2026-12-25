@@ -214,6 +214,48 @@ if LED_MARK not in s:
 else:
     print('gpio-leds block already present (idempotent)')
 
+# ---------------------------------------------------------------
+# Fix 4: power-off -> board comes straight back up (reboots).
+# Firefly BOX's RK808 power-hold circuit uses GPIO1_D0 and GPIO1_B5:
+#   7.1.2 DTB rk808 node:
+#     pmic,stby-gpio = <&gpio1 24 GPIO_ACTIVE_LOW>;   (GPIO1_D0, low at shutdown)
+#     pmic,hold-gpio = <&gpio1 13 GPIO_ACTIVE_HIGH>;  (GPIO1_B5, low at shutdown)
+#   + pinctrl groups pmic-stby / pmic-hold.
+# The official Android 10 kernel driver keeps reading these properties
+# (dmesg: "Can not read property pmic,hold-gpio" / "pmic,stby-gpio"), and
+# official/PC-PLUS DTB drops them; without them rk808 prints
+# "System power off" and the rails bounce back within ~2s (U-Boot boots
+# with "boot mode: None"). Restore the 7.1.2 configuration.
+# ---------------------------------------------------------------
+POWEROFF_MARK = '/* ==== Firefly RK3399 BOX adaptation: rk808 power-hold gpios ==== */'
+if POWEROFF_MARK not in s:
+    if 'pinctrl-0 = <&pmic_int_l &pmic_dvs2>;' in s:
+        s = s.replace('pinctrl-0 = <&pmic_int_l &pmic_dvs2>;',
+                      'pinctrl-0 = <&pmic_int_l &pmic_dvs2 &pmic_stby &pmic_hold>;\n'
+                      '\t\tpmic,stby-gpio = <&gpio1 24 GPIO_ACTIVE_LOW>;\n'
+                      '\t\tpmic,hold-gpio = <&gpio1 13 GPIO_ACTIVE_HIGH>;', 1)
+        s += """
+
+%s
+&pinctrl {
+	pmic {
+		pmic_stby: pmic-stby {
+			rockchip,pins = <1 24 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+
+		pmic_hold: pmic-hold {
+			rockchip,pins = <1 13 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+""" % POWEROFF_MARK
+        changed = True
+        print('Patched rk808 power-hold gpios (stby=GPIO1_D0 active-low, hold=GPIO1_B5 active-high)')
+    else:
+        print('WARNING: rk808 pinctrl-0 pattern not found; inspect DTS manually', file=sys.stderr)
+else:
+    print('rk808 power-hold block already present (idempotent)')
+
 if changed:
     open(p, 'w', encoding='utf-8').write(s)
 PY

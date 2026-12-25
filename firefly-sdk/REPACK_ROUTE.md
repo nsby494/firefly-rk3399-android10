@@ -135,3 +135,27 @@ v5 固件：`output/update_v5_20261225.img`（= `update.img`，1,581,369,816 B�
 - gmac 节点与 7.1.2 DTB 仅 `rx_delay` 不同（0x11 vs 0x1b，只影响时序余量不影响 link）；官方 PC-PLUS 另有 `snps,force_thresh_dma_mode;` 未加。
 - 结论：软件侧 PHY 已识别、复位已释放、链路协商未完成 → 优先怀疑网线/对端交换机端口/PHY 硬件；若确认线和对端正常仍不亮，下一步需在 TinkerBoard 内核打开 `CONFIG_REALTEK_PHY=y` 编一版 boot.img 验证（尚未做）。
 - Wi-Fi/蓝牙：用户已更换无线模块、状态未知，暂不处理（v4 的 SDIO 修复仍保留在 v5 中）。
+
+## 9. v6：修正关机变重启（rk808 power-hold gpios）+ 休眠问题定位
+
+### 9.1 关机后自动重启（已修，DTB 级）
+现象：菜单 Power off / sys.powerctl=shutdown → 屏幕熄灭 1~2 秒又开机。串口/pstore 日志：
+- 有一次关机时内核崩：`kernel BUG at lib/list_debug.c:56!`（list_del corruption in exit_mmap→release_pages，Comm: Binder:212_5，4.19.111 官方内核偶发 bug）→ panic → U-Boot `boot mode: panic` 重启；
+- 另外两次关机是干净下电：`rk808 0-001b: System power off` 后 1~2 秒 U-Boot 又启动（`boot mode: None`，冷启动）→ 说明 PMIC 下电后板子被 RK808 重新上电。
+
+根因：Firefly BOX 的 RK808 电源保持电路用 GPIO1_D0 / GPIO1_B5。7.1.2 原厂 DTB 的 rk808 节点有：
+`pmic,stby-gpio = <&gpio1 24 GPIO_ACTIVE_LOW>;`（GPIO1_D0）
+`pmic,hold-gpio = <&gpio1 13 GPIO_ACTIVE_HIGH>;`（GPIO1_B5）
+以及 pinctrl 组 pmic-stby / pmic-hold；官方 Android 10 内核驱动仍读这两个属性（dmesg: `rk808 0-001b: Can not read property pmic,hold-gpio` / `pmic,stby-gpio`），而 TinkerBoard/firefly-android DTS 和官方 PC-PLUS DTB 都没有，导致关机前未释放 hold 线，PMIC 下电后电路把板子重新拉起来。
+（同类问题 Linux 主线 2026 有补丁系列 “arm64: dts: rockchip: fix power-off on Firefly-RK3399”，描述完全一致：poweroff drops rails and immediately brings them back up。）
+
+修复：`apply-dts-fixes.sh` 新增 Fix 4 —— rk808 节点补 `pmic,stby-gpio`/`pmic,hold-gpio`，`pinctrl-0 = <&pmic_int_l &pmic_dvs2 &pmic_stby &pmic_hold>`，并追加 `&pinctrl/pmic { pmic-stby(1:24 pull_none) pmic-hold(1:13 pull_none) }`。GPIO1 13/24 在 v5 DTB 里无其它占用，backlight 无 enable-gpios。
+
+v6 固件：`output/update_v6_20261225.img`（= update.img，1,581,369,816 B，SHA256 `3a483801f9eb3137fc88b1b6a7368e9f12b3b89019cab5fbf4222098b7d49dd6`），boot 单刷 `output/boot_v6_20261225.img`（27,573,760 B，SHA256 `a5d8c921baa685512961ce96a2aad2a68443563af22263c5aeebfc29d0f4fdb5`）；DTB 99,546 B SHA1 `0ef91023d3bb9ba02c20612dfeca4e03ba9cb454`（含 __symbols__ 398 项）；super `cf130be0…` 未变、misc 全 0、包内 DTB cmp 一致。
+
+### 9.2 短按电源键“不休眠”（非 DTB，属内核/外设行为）
+短按后 Android 层 `mWakefulness=Asleep`、Wake Locks 清空、system_suspend HAL 已 `automatic system suspend enabled`，但 dmesg 无 `PM: suspend entry`、`/sys/power/suspend_stats/success` 不涨。原因链：
+- `/sys/kernel/debug/wakeup_sources` 里内核 wakelock `rockchip_otg` 一直 active（active_since 持续增长）；来源 drivers/phy/rockchip/phy-rockchip-inno-usb2.c：检测到 USB SDP/CDP 线（接电脑）就 `wake_lock(&rport->wakelock)`，断开才 unlock —— 为保持 ADB 连接不被休眠掐断的设计。
+- SystemSuspend HAL 的自动挂起线程阻塞在 read(`/sys/power/wakeup_count`)（内核 `pm_get_wakeup_count`），因为仍有 wakeup event in progress（inpr>0）→ 永远写不到 `mem` 到 `/sys/power/state`。
+- 手动 `echo mem > /sys/power/state` 能进 suspend（`PM: suspend entry (deep)` → 关 CPU1-5），但 40ms 后即 resume（同一 active wake 源导致），`pm_wakeup_irq=79`(gpio0 5)。
+- 结论：**USB 线接电脑（ADB）时不会真休眠**；拔掉 USB OTG 线后短按应可正常 suspend（待用户验证）。休眠时 `firefly:blue:power`（default-on）和以太网 PHY 链路灯本来就不会灭，不能以灯判断休眠。另：强行 unbind usb2phy 会触发内核 Oops（otg_sm_work 空指针，panic_on_oops→重启），勿再试。
