@@ -108,39 +108,39 @@ scripts/kconfig/conf  --syncconfig Kconfig
   CC      scripts/mod/empty.o
   HOSTCC  scripts/selinux/genheaders/genheaders
   HOSTCC  scripts/mod/mk_elfconfig
-  HOSTCC  scripts/dtc/flattree.o
-  CC      scripts/mod/devicetable-offsets.s
   HOSTCC  scripts/selinux/mdp/mdp
+  CC      scripts/mod/devicetable-offsets.s
+  HOSTCC  scripts/bin2c
+  HOSTCC  scripts/kallsyms
+  YACC    scripts/genksyms/parse.tab.c
+  UPD     scripts/mod/devicetable-offsets.h
   MKELF   scripts/mod/elfconfig.h
   HOSTCC  scripts/mod/modpost.o
-  YACC    scripts/genksyms/parse.tab.c
+  HOSTCC  scripts/dtc/flattree.o
   LEX     scripts/genksyms/lex.lex.c
-  UPD     scripts/mod/devicetable-offsets.h
-  HOSTCC  scripts/dtc/fstree.o
-  HOSTCC  scripts/dtc/data.o
   YACC    scripts/genksyms/parse.tab.h
-  HOSTCC  scripts/dtc/livetree.o
-  HOSTCC  scripts/bin2c
+  HOSTCC  scripts/dtc/fstree.o
   HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/dtc/data.o
   HOSTCC  scripts/genksyms/lex.lex.o
-  HOSTCC  scripts/dtc/treesource.o
+  HOSTCC  scripts/dtc/livetree.o
+  HOSTCC  scripts/resource_tool
   HOSTCC  scripts/mod/sumversion.o
+  HOSTLD  scripts/genksyms/genksyms
+  HOSTCC  scripts/dtc/treesource.o
   HOSTCC  scripts/dtc/srcpos.o
   HOSTCC  scripts/dtc/checks.o
   HOSTCC  scripts/dtc/util.o
-  HOSTLD  scripts/genksyms/genksyms
-  HOSTCC  scripts/kallsyms
-  HOSTCC  scripts/resource_tool
-  HOSTCC  scripts/mod/file2alias.o
-  HOSTCC  scripts/mkkrnlimg
-  LEX     scripts/dtc/dtc-lexer.lex.c
-  HOSTCC  scripts/sortextable
-  YACC    scripts/dtc/dtc-parser.tab.h
-  YACC    scripts/dtc/dtc-parser.tab.c
   HOSTLD  scripts/mod/modpost
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  HOSTCC  scripts/mkkrnlimg
+  YACC    scripts/dtc/dtc-parser.tab.h
+  HOSTCC  scripts/sortextable
   HOSTCC  scripts/asn1_compiler
-  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  YACC    scripts/dtc/dtc-parser.tab.c
   HOSTCC  scripts/extract-cert
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
   HOSTCC  scripts/dtc/dtc-parser.tab.o
   HOSTLD  scripts/dtc/dtc
 scripts/extract-cert.c: In function ‘display_openssl_errors’:
