@@ -80,3 +80,25 @@ GitHub 仓库：`https://github.com/nsby494/firefly-rk3399-android10`（SSH 推�
 - 从 7.1.2 跨代到 Android 10 GPT 必须 AndroidTool v2.71 / upgrade_tool v1.49 先 `Erase Flash` 再升级；数据会清空
 - 若首轮 Wi-Fi 不工作，可先用离线/有线验证 HDMI、4K 输出、红外与 1080p UI，再迭代 DTB
 - 10.0.0.17 目前仍为原厂 7.1.2，未做任何写操作
+
+## 6. 本地手工编译 DTB 的关键约束（2026-12-25 踩坑）
+
+本地用 `clang -E` + `dtc` 手工编译 DTB 时，**必须给 dtc 加 `-@`**（生成 `__symbols__`），否则 U-Boot 给 `dtbo.img` 打 overlay 会失败：
+
+```
+ANDROID: fdt overlay failed, ret=-1
+...
+ERROR: Did not find a cmdline Flattened Device Tree
+Android boot failed, error -1.
+```
+
+正确命令：
+```
+clang -E -nostdinc -I arch/arm64/boot/dts/rockchip -I scripts/dtc/include-prefixes \
+  -undef -D__DTS__ -x assembler-with-cpp -o /tmp/dtb.pre arch/arm64/boot/dts/rockchip/rk3399-firefly-android.dts
+dtc -O dtb -b 0 -@ -i arch/arm64/boot/dts/rockchip -i scripts/dtc/include-prefixes \
+  -o rk-kernel.dtb /tmp/dtb.pre
+```
+内核 `make rockchip/rk3399-firefly-android.dtb` 自带 `-@`，CI 产物（`dist/rk-kernel.dtb`）不受影响。
+
+v3 固件（带 `__symbols__`，DTB 98,637 B，SHA1 `fa91b955…`）：`output/update_v3_20261225.img`（1,581,369,816 B，SHA256 `3fa9c95c8840662b567591e7881a1e44adde6e377def5565278b7152a00fad34`）。
