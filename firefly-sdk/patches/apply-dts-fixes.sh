@@ -68,6 +68,80 @@ if '&sdio0_bus4' in s and 'sdio0_bus4:' not in s:
 elif 'sdio0_bus4:' in s:
     print('sdio0_bus4 pinctrl already present (idempotent)')
 
+# ---------------------------------------------------------------
+# Fix 1: TTL / fiq-debugger. rk_fiq_debugger refuses to probe
+# ("probe failed with error -22") when the serial node it wants
+# (serial2 = uart2, the debug UART) is enabled. TinkerBoard's DTS
+# enables &uart2, which also turns it into a plain 8250 ttyS2 and
+# kills the ttyFIQ0 console. Keep it disabled (7.1.2 / official DTB do).
+# Fix 2: HDMI output path. TinkerBoard DTS routes HDMI through vopl
+# (lit VOP, 1080p only), while 7.1.2 and the official PC-PLUS DTB route
+# HDMI through vopb (big VOP, 4K) with the dclk source parent set.
+# ---------------------------------------------------------------
+new, n = re.subn(r'(&uart2\s*\{[^}]*?status\s*=\s*)"okay"', r'\1"disabled"', s)
+if n:
+    s = new
+    changed = True
+    print('Patched &uart2 status: okay -> disabled (restores ttyFIQ0 console)')
+elif re.search(r'&uart2\s*\{[^}]*?status\s*=\s*"disabled"', s):
+    print('&uart2 already disabled (idempotent)')
+else:
+    print('WARNING: no &uart2 status found; inspect DTS manually', file=sys.stderr)
+
+if 'connect = <&vopl_out_hdmi>;' in s:
+    s = s.replace('connect = <&vopl_out_hdmi>;', 'connect = <&vopb_out_hdmi>;')
+    changed = True
+    print('Patched route-hdmi connect: vopl_out_hdmi -> vopb_out_hdmi (4K-capable VOP big)')
+elif 'connect = <&vopb_out_hdmi>;' in s:
+    print('route-hdmi already on vopb (idempotent)')
+else:
+    print('WARNING: no route-hdmi connect found; inspect DTS manually', file=sys.stderr)
+
+MARK = '/* ==== Firefly RK3399 BOX adaptation: fiq console + HDMI on vopb ==== */'
+if MARK not in s:
+    s += """
+
+%s
+&uart2 {
+	status = "disabled";
+};
+
+&hdmi {
+	ddc-i2c-scl-high-time-ns = <9625>;
+	ddc-i2c-scl-low-time-ns = <10000>;
+};
+
+&hdmi_in_vopb {
+	status = "okay";
+};
+
+&hdmi_in_vopl {
+	status = "disabled";
+};
+
+&route_edp {
+	status = "disabled";
+};
+
+&edp {
+	status = "disabled";
+};
+
+&vopb {
+	assigned-clocks = <&cru DCLK_VOP0_DIV>;
+	assigned-clock-parents = <&cru PLL_VPLL>;
+};
+
+&vopl {
+	assigned-clocks = <&cru DCLK_VOP1_DIV>;
+	assigned-clock-parents = <&cru PLL_CPLL>;
+};
+""" % MARK
+    changed = True
+    print('Appended board adaptation block (uart2/hdmi/vop/edp)')
+else:
+    print('board adaptation block already present (idempotent)')
+
 if changed:
     open(p, 'w', encoding='utf-8').write(s)
 PY
